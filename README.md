@@ -85,7 +85,6 @@ Uses MediaPipe FaceMesh with refined iris landmarks (468 mesh points) to compute
 - **Iris-relative normalization** within the eye socket for position-invariant tracking
 - **Pupil-iris blending** (`iris_pupil_blend`) for robustness against lighting changes
 - **Moving-average smoothing** to reduce jitter
-- **Optional calibration** to learn the user's baseline gaze center
 - **Head-pose estimation** (pitch/yaw) derived from eye positions
 
 Classified directions: `ON_SCREEN`, `OFF_LEFT`, `OFF_RIGHT`, `UP`, `DOWN`, `UNCERTAIN`.

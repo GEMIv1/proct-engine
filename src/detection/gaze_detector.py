@@ -35,9 +35,6 @@ class GazeDetector(BaseDetector):
         )
         self.buffer_x = deque(maxlen=smoothing)
         self.buffer_y = deque(maxlen=smoothing)
-        self.calibrated = False
-        self.baseline_x = 0.5
-        self.baseline_y = 0.5
         self.last_good_state = GazeState()
         self.frames_since_detection = 0
 
@@ -54,16 +51,6 @@ class GazeDetector(BaseDetector):
 
     def close(self):
         self.face_mesh.close()
-
-
-    def calibrate(self, frame: np.ndarray) -> bool:
-        state = self.process(frame)
-        if state.gaze != GazeDirection.UNCERTAIN:
-            self.baseline_x = state.pupil_rel.x
-            self.baseline_y = state.pupil_rel.y
-            self.calibrated = True
-            return True
-        return False
 
     def process(self, frame: np.ndarray, **kwargs) -> GazeState:
         h, w = frame.shape[:2]
@@ -95,7 +82,7 @@ class GazeDetector(BaseDetector):
         nx = self.iris_pupil_blend * nx + (1 - self.iris_pupil_blend) * pupil_x
         ny = self.iris_pupil_blend * ny + (1 - self.iris_pupil_blend) * pupil_y
 
-        nx, ny = self._smooth_and_calibrate(nx, ny)
+        nx, ny = self._smooth(nx, ny)
         iris_vert_ratio = self._calc_iris_vertical_ratio(lm, small_h, scale_back)
         gaze, gaze_conf = self._classify_gaze(nx, ny, iris_vert_ratio)
 
@@ -143,14 +130,11 @@ class GazeDetector(BaseDetector):
             (c[1] - mn[1]) / (mx[1] - mn[1] + 1e-6),
         )
 
-    def _smooth_and_calibrate(self, nx: float, ny: float) -> tuple[float, float]:
+    def _smooth(self, nx: float, ny: float) -> tuple[float, float]:
         self.buffer_x.append(nx)
         self.buffer_y.append(ny)
         nx = float(np.mean(self.buffer_x))
         ny = float(np.mean(self.buffer_y))
-        if self.calibrated:
-            nx -= self.baseline_x - 0.5
-            ny -= self.baseline_y - 0.5
         return nx, ny
 
     def _calc_iris_vertical_ratio(self, lm, small_h: int, scale_back: float) -> float:
